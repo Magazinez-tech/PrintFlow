@@ -17,7 +17,8 @@
     "typecheck": "tsc --noEmit -p apps/web && tsc --noEmit -p apps/worker",
     "test": "vitest run",
     "check": "npm run typecheck && npm test && npm run build",
-    "worker:check": "npm run check -w @printflow/worker"
+    "worker:check": "npm run check -w @printflow/worker",
+    "deploy:api": "npm run deploy -w @printflow/worker"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",

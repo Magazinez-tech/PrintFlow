@@ -172,6 +172,26 @@ Tests ใช้ PostgreSQL WASM (PGlite) โดยจำลอง `auth.uid()` �
 
 ตาม Blueprint ยังคงใช้ **Cloudflare Pages + Worker แยกกัน + Supabase + R2** ไม่ได้ย้าย hosting ไป Sites
 
+### Cloudflare Workers Builds (auto-deploy จาก GitHub)
+
+`wrangler` ต้องถูกเรียกจากโฟลเดอร์ของ Worker ไม่ใช่ root ของ monorepo (ถ้าเรียกที่ root จะได้ error `The Cloudflare application detection logic has been run in the root of a workspace`)
+
+ตั้งค่าใน **Workers & Pages → printflow → Settings → Build**:
+
+| ช่อง | ค่า |
+| --- | --- |
+| Root directory | (เว้นว่าง = root ของ repo) |
+| Build command | `npm ci` (หรือ `npm run build` ถ้าต้องการตรวจ web build ด้วย) |
+| **Deploy command** | `npm run deploy:api` |
+
+`npm run deploy:api` จะรัน `wrangler deploy` ด้วย cwd = `apps/worker` ผ่าน npm workspace จึงเห็น `wrangler.jsonc` ที่ถูกต้อง
+
+ข้อกำหนดก่อน deploy สำเร็จ:
+
+1. Worker name ใน `apps/worker/wrangler.jsonc` ต้องตรงกับชื่อโปรเจกต์ใน Cloudflare (`printflow`)
+2. ต้องมี R2 bucket `printflow-assets` อยู่จริง ไม่งั้น binding `ASSETS` จะทำให้ deploy ล้มเหลว
+3. Secret ของ Worker ตั้งผ่าน `npx wrangler secret put <KEY>` (ไม่ผ่าน dashboard env ของ build)
+
 - Pages: root directory ของ repository, build command `npm run build`, output `apps/web/dist`, ตั้ง public frontend environment ตาม `.env.example`
 - Worker: สร้าง private R2 bucket, ตั้ง binding และ environment ฝั่ง server, เปลี่ยน `ALLOWED_ORIGIN` ให้ตรง Pages origin, แล้วทดสอบ staging ก่อน deploy
 - ไม่มี cron เปิดใช้งานจนกว่าจะเลือก credential ที่จำกัดสิทธิ์และตรวจ singleton health row/alert จริง

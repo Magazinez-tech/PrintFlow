@@ -1,6 +1,6 @@
 {
   "name": "@printflow/worker", "private": true, "version": "0.1.0", "type": "module",
-  "scripts": {"dev": "wrangler dev --port 8787", "check": "wrangler deploy --dry-run --outdir dist"},
+  "scripts": {"dev": "wrangler dev --port 8787", "deploy": "wrangler deploy", "check": "wrangler deploy --dry-run --outdir dist"},
   "dependencies": {"@printflow/shared": "*", "@supabase/supabase-js": "latest", "hono": "latest"},
   "devDependencies": {"wrangler": "latest", "@cloudflare/workers-types": "latest"}
 }
