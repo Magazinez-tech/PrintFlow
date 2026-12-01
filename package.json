@@ -18,7 +18,7 @@
     "test": "vitest run",
     "check": "npm run typecheck && npm test && npm run build",
     "worker:check": "npm run check -w @printflow/worker",
-    "deploy:api": "npm run deploy -w @printflow/worker"
+    "deploy:api": "npm run build && npm run deploy -w @printflow/worker"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
