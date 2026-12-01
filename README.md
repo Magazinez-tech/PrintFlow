@@ -42,7 +42,8 @@ export PATH="$PWD/.tools/node/bin:$PATH"
 - ฟอร์ม Supabase email/password สำหรับบัญชีที่ผู้ดูแลสร้างไว้ เมื่อกำหนด environment แล้ว
 - Hono Worker: ตรวจ token ผ่าน Supabase Auth, CRUD บางส่วนของ project metadata, PNG/JPEG upload/download ผ่าน private R2
 - Migration ของ `projects`, `assets`, `generation_jobs`, `usage_records`, `system_health` พร้อม RLS
-- CI สำหรับ typecheck, tests, frontend build และ Worker dry-run; workflow ยังไม่เคยรันบน GitHub
+- CI สำหรับ typecheck, tests, frontend build และ Worker dry-run; **ผ่านจริงบน GitHub Actions เมื่อ 1 ธ.ค. 2026** ([run 6724609](https://github.com/Magazinez-tech/PrintFlow/actions))
+- Repository: [github.com/Magazinez-tech/PrintFlow](https://github.com/Magazinez-tech/PrintFlow) (branch `main`)
 
 **งานบนหน้าจอยังเป็น Local Workspace แม้ล็อกอินสำเร็จ** — ยังไม่ต่อการซิงก์โครงการ/เอกสาร/ไฟล์กับ Worker ส่วน Cloud API เป็น Foundation ที่แยกไว้ให้ทดสอบต่อ
 
