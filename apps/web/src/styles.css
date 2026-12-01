@@ -20,3 +20,10 @@
 .ready-tag{color:#7957a2}.planned-tag{color:#74677e}.studio-card-footer{gap:6px}.studio-card h3{overflow-wrap:break-word}.studio-card-top{flex-wrap:wrap}.studio-card p{min-height:48px}
 @media(max-width:1200px){.studio-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-caption{display:none}}
 @media(max-width:760px){.breadcrumb{font-size:12px}.local-badge{font-size:12px}.hero-copy p{font-size:14px}.studio-card h3{font-size:15px}.studio-card p,.studio-card-footer{font-size:14px}.project-name{font-size:14px}.sort-field select{font-size:14px}.project-toolbar{flex-wrap:wrap}.search-field{flex:1;min-width:190px}.editor-tools .button,.editor-top .button{font-size:14px}.studio-card-footer svg{display:none}}
+.login-screen{min-height:100vh;display:grid;place-items:center;padding:32px 20px;background:radial-gradient(circle at 20% 15%,#efe9fb,#f7f8fb 55%)}
+.login-card{width:100%;max-width:400px;background:#fff;border:1px solid var(--border);border-radius:16px;padding:34px 30px 28px;box-shadow:0 16px 45px #291d430f}
+.login-card h1{font-size:26px;letter-spacing:-.5px;margin-bottom:8px}
+.login-card form{margin-top:24px}
+.login-card .button{width:100%;margin-top:24px}
+.login-error{margin-top:16px;color:#a8273a;font-size:14px;line-height:1.6}
+.login-hint{margin-top:22px;border-top:1px solid var(--border);padding-top:16px}

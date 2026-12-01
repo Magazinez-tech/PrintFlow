@@ -5,7 +5,8 @@ import { Button } from './components/ui/button';
 import { Modal } from './components/Modal';
 import { ProjectPreview } from './components/ProjectPreview';
 import { downloadFile, loadProjects, newProject, updateProjects, safeName } from './lib/projects';
-import { supabase } from './lib/supabase';
+import { supabase, resolveLoginEmail } from './lib/supabase';
+import { LoginGate } from './components/LoginGate';
 
 const Editor = lazy(() => import('./components/Editor'));
 const modules = [
@@ -22,6 +23,14 @@ export default function App() {
   const [error, setError] = useState(''), [notice, setNotice] = useState(''), [query, setQuery] = useState(''), [sort, setSort] = useState('recent');
   const [create, setCreate] = useState(false), [edit, setEdit] = useState<LocalProject | null>(null), [active, setActive] = useState<LocalProject | null>(null), [remove, setRemove] = useState<LocalProject | null>(null), [busy, setBusy] = useState(false);
   const [menu, setMenu] = useState<string | null>(null), [mobileNav, setMobileNav] = useState(false);
+  // เมื่อตั้งค่า Supabase แล้วต้องล็อกอินก่อนใช้พื้นที่ทำงาน; ถ้ายังไม่ตั้งค่าเว็บจะทำงานแบบ local เหมือนเดิม
+  const [auth, setAuth] = useState<'checking' | 'signed-in' | 'signed-out'>(supabase ? 'checking' : 'signed-in');
+  useEffect(() => {
+    if (!supabase) return;
+    void supabase.auth.getSession().then(({data}) => setAuth(data.session ? 'signed-in' : 'signed-out'));
+    const {data} = supabase.auth.onAuthStateChange((_event, session) => setAuth(session ? 'signed-in' : 'signed-out'));
+    return () => data.subscription.unsubscribe();
+  }, []);
   const importRef = useRef<HTMLInputElement>(null), current = useRef(projects), mutation = useRef(false);
   useEffect(() => {loadProjects().then(data => {setProjects(data); current.current = data; setStorageReady(true);}).catch(() => setError('อ่านข้อมูลโครงการไม่สำเร็จ กรุณาเปิดใช้งานพื้นที่จัดเก็บของเบราว์เซอร์ หรือตรวจข้อมูลสำรองก่อนใช้งานต่อ')).finally(() => setLoading(false));}, []);
   useEffect(() => {if (!notice) return; const timer = setTimeout(() => setNotice(''), 4500); return () => clearTimeout(timer);}, [notice]);
@@ -49,6 +58,9 @@ export default function App() {
   }
   const selectedModule = modules.find(m => m.id === view);
   const filtered = projects.filter(p => (!selectedModule || p.module === selectedModule.id) && p.name.toLowerCase().includes(query.toLowerCase())).sort((a,b) => sort === 'name' ? a.name.localeCompare(b.name, 'th') : b.updatedAt.localeCompare(a.updatedAt));
+  if (auth === 'checking') return <main className="loading-screen">กำลังตรวจสอบสถานะการเข้าสู่ระบบ…</main>;
+  if (auth === 'signed-out') return <LoginGate/>;
+
 
   if (active) return <Suspense fallback={<main className="loading-screen">กำลังเปิด Graphic Studio…</main>}><Editor key={active.id} project={active} onSave={saveProject} onClose={() => setActive(null)}/></Suspense>;
   return <div className="app-shell">
@@ -86,8 +98,17 @@ function ProjectForm({project, busy, close, submit}: {project: LocalProject | nu
 }
 
 function SettingsPanel() {
+  // สถานะ AI จริงจาก Worker (/capabilities) — ไม่มีข้อมูลลับ มีแค่ boolean และชื่อ env ที่ขาด
+  type Caps = {ai: boolean; budget: {configured: boolean; dailyBudgetUsd: number | null}; providers: Record<string, {configured: boolean; contractVerified: boolean; capability: string}>};
+  const [caps, setCaps] = useState<Caps | null>(null), [capsNote, setCapsNote] = useState('กำลังอ่านสถานะจาก Worker…');
+  useEffect(() => {
+    const base = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+    fetch(`${base}/capabilities`).then(response => response.ok ? response.json() as Promise<Caps> : Promise.reject(new Error(String(response.status))))
+      .then(setCaps).catch(() => setCapsNote('อ่านสถานะ API ไม่ได้ ตรวจว่า Worker ทำงานอยู่'));
+  }, []);
+
   const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [userEmail, setUserEmail] = useState<string | null>(null), [message, setMessage] = useState(''), [busy, setBusy] = useState(false);
   useEffect(() => {if (!supabase) return; void supabase.auth.getSession().then(({data}) => setUserEmail(data.session?.user.email || null)); const {data} = supabase.auth.onAuthStateChange((_event, session) => setUserEmail(session?.user.email || null)); return () => data.subscription.unsubscribe();}, []);
-  async function login(e: FormEvent) {e.preventDefault(); if (!supabase) return; setBusy(true); try {const {error} = await supabase.auth.signInWithPassword({email,password}); setMessage(error ? 'เข้าสู่ระบบไม่สำเร็จ ตรวจอีเมลและรหัสผ่าน' : 'เข้าสู่ระบบแล้ว โครงการในหน้านี้ยังเก็บเฉพาะบนเครื่อง'); setPassword('');} catch {setMessage('เชื่อมต่อไม่สำเร็จ กรุณาลองอีกครั้ง');} finally {setBusy(false);}}
-  return <><div className="page-heading"><div><p className="eyebrow">WORKSPACE SETTINGS</p><h1>การเชื่อมต่อระบบ</h1><p>สถานะการเตรียมระบบตามแผน PrintFlow V5.0</p></div></div><div className="settings-grid"><section className="settings-card"><HardDrive size={26}/><h2>พื้นที่ทำงานบนเครื่อง</h2><span className="ready-tag">ใช้งานได้</span><p>โครงการและชิ้นงานเก็บไว้ในเบราว์เซอร์นี้ การล้างข้อมูลเว็บไซต์จะลบงานด้วย ควรส่งออกไฟล์สำรองเป็นระยะ</p><p>รองรับสร้างโครงการ ข้อความ รูปทรง สี ย้อนกลับ และส่งออก SVG / PNG</p></section><section className="settings-card"><Cloud size={26}/><h2>บัญชีและพื้นที่ Cloud</h2><span className="planned-tag">{supabase ? 'ตั้งค่า Auth แล้ว · ยังไม่ทดสอบ Cloud' : 'ยังไม่ได้ตั้งค่า'}</span><p>โครงการบนเครื่องยังไม่ซิงก์กับ Cloud การเข้าสู่ระบบด้านล่างเป็นส่วนเตรียม Auth เท่านั้น</p>{!supabase ? <p className="small muted">ผู้ดูแลตั้งค่าการเชื่อมต่อ Supabase ตาม README ของโปรเจกต์เพื่อเริ่มทดสอบบัญชีได้</p> : userEmail ? <><p>{userEmail}</p><Button variant="outline" onClick={async () => {const {error} = await supabase!.auth.signOut(); if (error) setMessage('ออกจากระบบไม่สำเร็จ กรุณาลองอีกครั้ง');}}><LogOut size={16}/>ออกจากระบบ</Button></> : <form onSubmit={login}><label>อีเมล<input type="email" required autoComplete="username" value={email} onChange={e => setEmail(e.target.value)}/></label><label>รหัสผ่าน<input type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)}/></label><Button disabled={busy}>{busy ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ'}</Button></form>}{message && <p role="status">{message}</p>}</section><section className="settings-card"><Sparkles size={26}/><h2>AI & Vector Tracing</h2><span className="planned-tag">ยังไม่เปิดใช้งาน</span><p>TokenMe, VectorArt.ai และ VTracer อยู่ในขั้นตรวจสอบการเชื่อมต่อ คุณภาพ และต้นทุน</p><p className="small muted">รุ่นนี้ไม่มีคำขอสร้างงานที่คิดค่าบริการ AI</p></section></div></>;
+  async function login(e: FormEvent) {e.preventDefault(); if (!supabase) return; setBusy(true); try {const {error} = await supabase.auth.signInWithPassword({email: resolveLoginEmail(email),password}); setMessage(error ? 'เข้าสู่ระบบไม่สำเร็จ ตรวจชื่อผู้ใช้/อีเมลและรหัสผ่าน' : 'เข้าสู่ระบบแล้ว โครงการในหน้านี้ยังเก็บเฉพาะบนเครื่อง'); setPassword('');} catch {setMessage('เชื่อมต่อไม่สำเร็จ กรุณาลองอีกครั้ง');} finally {setBusy(false);}}
+  return <><div className="page-heading"><div><p className="eyebrow">WORKSPACE SETTINGS</p><h1>การเชื่อมต่อระบบ</h1><p>สถานะการเตรียมระบบตามแผน PrintFlow V5.0</p></div></div><div className="settings-grid"><section className="settings-card"><HardDrive size={26}/><h2>พื้นที่ทำงานบนเครื่อง</h2><span className="ready-tag">ใช้งานได้</span><p>โครงการและชิ้นงานเก็บไว้ในเบราว์เซอร์นี้ การล้างข้อมูลเว็บไซต์จะลบงานด้วย ควรส่งออกไฟล์สำรองเป็นระยะ</p><p>รองรับสร้างโครงการ ข้อความ รูปทรง สี ย้อนกลับ และส่งออก SVG / PNG</p></section><section className="settings-card"><Cloud size={26}/><h2>บัญชีและพื้นที่ Cloud</h2><span className="planned-tag">{supabase ? 'ตั้งค่า Auth แล้ว · ยังไม่ทดสอบ Cloud' : 'ยังไม่ได้ตั้งค่า'}</span><p>โครงการบนเครื่องยังไม่ซิงก์กับ Cloud การเข้าสู่ระบบด้านล่างเป็นส่วนเตรียม Auth เท่านั้น</p>{!supabase ? <p className="small muted">ผู้ดูแลตั้งค่าการเชื่อมต่อ Supabase ตาม README ของโปรเจกต์เพื่อเริ่มทดสอบบัญชีได้</p> : userEmail ? <><p>{userEmail}</p><Button variant="outline" onClick={async () => {const {error} = await supabase!.auth.signOut(); if (error) setMessage('ออกจากระบบไม่สำเร็จ กรุณาลองอีกครั้ง');}}><LogOut size={16}/>ออกจากระบบ</Button></> : <form onSubmit={login}><label>อีเมล<input type="email" required autoComplete="username" value={email} onChange={e => setEmail(e.target.value)}/></label><label>รหัสผ่าน<input type="password" required autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)}/></label><Button disabled={busy}>{busy ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ'}</Button></form>}{message && <p role="status">{message}</p>}</section><section className="settings-card"><Sparkles size={26}/><h2>AI & Vector Tracing</h2><span className={caps?.ai ? 'ready-tag' : 'planned-tag'}>{caps ? (caps.ai ? 'เปิดใช้งานแล้ว' : 'ปิดอยู่') : 'กำลังตรวจสอบ'}</span>{caps ? <><p className="small">TokenMe (ข้อความ): {caps.providers.tokenme?.configured ? 'มี credential' : 'ยังไม่มี key'} · VectorArt (ภาพ): {caps.providers.vectorart?.configured ? 'มี credential' : 'ยังไม่มี key'}</p><p className="small muted">เพดานรายวัน: {caps.budget.configured ? `${caps.budget.dailyBudgetUsd} USD` : 'ยังไม่กำหนด'} — ระบบจะปฏิเสธคำขอโดยไม่เรียกผู้ให้บริการจนกว่าจะครบเงื่อนไข</p></> : <p className="small muted">{capsNote}</p>}</section></div></>;
 }
