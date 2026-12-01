@@ -141,6 +141,8 @@ TOKENME_LIVE=1 npx vitest run tests/live/tokenme.live.test.ts
 
 ทุก `/api/*` ต้องมี `Authorization: Bearer <Supabase access token>`
 
+Worker ที่ deploy แล้ว (staging): `https://printflow.prakasit-max-sitang.workers.dev` — `/health` และ `/capabilities` เปิดให้ตรวจสถานะได้ ไม่มีข้อมูลผู้ใช้
+
 | Route | การทำงาน |
 | --- | --- |
 | `GET /health` | Worker liveness เท่านั้น ไม่รับรอง Database/R2 |

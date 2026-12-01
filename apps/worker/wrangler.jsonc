@@ -6,5 +6,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "r2_buckets": [{"binding": "ASSETS", "bucket_name": "printflow-assets"}],
   "vars": {"ALLOWED_ORIGIN": "http://127.0.0.1:5173"},
+  "workers_dev": true,
+  "preview_urls": false,
   "observability": {"enabled": false}
 }

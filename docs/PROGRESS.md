@@ -30,6 +30,7 @@
 - [x] Worker รันผ่าน workerd บนเครื่อง: `/health` คืน 200 พร้อม `scope: worker-only`; `/api/projects` คืน 503 `BACKEND_NOT_CONFIGURED` ตามที่ออกแบบ
 - [ ] Browser interaction/visual QA — เครื่องมือ browser/native app host ไม่พร้อมใช้งาน จึงยังไม่ทดสอบการลาก คลิก โหลดใหม่ และดาวน์โหลดจริง
 - [x] CI บน GitHub Actions ผ่านจริง (typecheck, 50 tests, build, Worker dry-run) เมื่อ 1 ธ.ค. 2026 — [run](https://github.com/Magazinez-tech/PrintFlow/actions)
+- [x] Cloudflare Worker deploy จริงสำเร็จ (1 ธ.ค. 2026): `https://printflow.prakasit-max-sitang.workers.dev` — `/health` 200, `/capabilities` คืน `ai:false`, `/api/*` ยัง 503 `BACKEND_NOT_CONFIGURED` เพราะยังไม่ตั้ง secret และ CORS ไม่ยอมรับ origin อื่น
 - [ ] Supabase/R2 staging, Auth จริง, Cloudflare deploy, Illustrator round-trip
 
 Tests ของ Worker จำลอง Supabase HTTP ส่วน RLS ใช้ PostgreSQL engine จริงพร้อมจำลอง Supabase roles และ `auth.uid()` ไม่ได้ทดสอบ managed service
