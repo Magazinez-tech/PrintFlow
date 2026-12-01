@@ -44,7 +44,8 @@ export const envSchema = z.object({
 export const DEFAULT_TOKENME_MODEL = 'deepseek-ai/deepseek-v4.1-flash-1017';
 export type ProviderCredentials = {apiKey?: string; baseUrl?: string; model?: string};
 export type AppConfig = {
-  allowedOrigin: string;
+  /** origin ที่อนุญาต คั่นด้วย comma ใน ALLOWED_ORIGIN เพื่อรองรับ dev + production พร้อมกัน */
+  allowedOrigins: string[];
   supabase: {url?: string; publishableKey?: string; configured: boolean};
   ai: {
     enabled: boolean;
@@ -60,6 +61,11 @@ export type AppConfig = {
 };
 
 const aiEnvNames = ['TOKENME_API_KEY', 'TOKENME_BASE_URL', 'VECTORART_API_KEY', 'VECTORART_BASE_URL', 'AI_DAILY_BUDGET_USD', 'AI_ESTIMATED_COST_USD'];
+/** ALLOWED_ORIGIN รองรับหลาย origin คั่นด้วย comma; origin ที่ไม่ใช่ http(s) ถูกตัดทิ้ง */
+export function parseAllowedOrigins(raw: unknown): string[] {
+  const list = Array.isArray(raw) ? raw.map(String) : String(raw ?? '').split(',');
+  return [...new Set(list.map(value => value.trim()).filter(value => /^https?:\/\/[^/\s]+$/i.test(value)))];
+}
 
 export function readConfig(env: Record<string, unknown>): AppConfig {
   const parsed = envSchema.safeParse(env);
@@ -67,7 +73,7 @@ export function readConfig(env: Record<string, unknown>): AppConfig {
   const invalid = parsed.success ? [] : [...new Set(parsed.error.issues.map(issue => String(issue.path[0] ?? 'UNKNOWN')))];
   const missing = aiEnvNames.filter(name => (data as Record<string, unknown>)[name] === undefined);
   return {
-    allowedOrigin: data.ALLOWED_ORIGIN ?? env.ALLOWED_ORIGIN?.toString() ?? 'http://127.0.0.1:5173',
+    allowedOrigins: parseAllowedOrigins(data.ALLOWED_ORIGIN ?? env.ALLOWED_ORIGIN ?? 'http://127.0.0.1:5173'),
     supabase: {
       url: data.SUPABASE_URL,
       publishableKey: data.SUPABASE_PUBLISHABLE_KEY,

@@ -1,6 +1,7 @@
 SUPABASE_URL=
 SUPABASE_PUBLISHABLE_KEY=
 ALLOWED_ORIGIN=http://127.0.0.1:5173
+# ใส่หลาย origin ได้คั่นด้วย comma เช่น http://127.0.0.1:5173,https://www.printflow.bid
 
 # ---- Provider integrations: ปิดไว้โดยค่าเริ่มต้น ----
 # ค่าทั้งหมดในไฟล์นี้เป็นความลับฝั่ง Worker ห้ามคัดลอกลง apps/web/.env.local

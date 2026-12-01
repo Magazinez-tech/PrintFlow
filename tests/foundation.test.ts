@@ -87,6 +87,14 @@ describe('Worker authorization boundary', () => {
     const response = await app.request('/health',{headers:{Origin:'https://evil.example'}},env);
     expect(response.headers.get('Access-Control-Allow-Origin')).not.toBe('https://evil.example');
   });
+  it('allows every configured origin and ignores malformed entries', async () => {
+    const multi = {...env, ALLOWED_ORIGIN:'http://127.0.0.1:5173, https://www.printflow.bid , not-a-url'} as unknown as Bindings;
+    for (const origin of ['http://127.0.0.1:5173','https://www.printflow.bid']) {
+      const response = await app.request('/health',{headers:{Origin:origin}},multi);
+      expect(response.headers.get('Access-Control-Allow-Origin')).toBe(origin);
+    }
+    expect((await app.request('/health',{headers:{Origin:'https://printflow.bid'}},multi)).headers.get('Access-Control-Allow-Origin')).toBeNull();
+  });
 });
 describe('Document and upload constraints', () => {
   it('uses centimetres as the project unit for every size', () => {

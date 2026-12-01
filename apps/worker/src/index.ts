@@ -18,7 +18,13 @@ type Env = {Bindings: Bindings; Variables: {db: SupabaseClient; userId: string}}
 export const app = new Hono<Env>();
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 app.use('*', secureHeaders());
-app.use('*', (c,next) => cors({origin: readConfig(c.env).allowedOrigin, allowMethods: ['GET','POST','PATCH','OPTIONS'], allowHeaders: ['Authorization','Content-Type','Idempotency-Key'], maxAge: 600})(c,next));
+app.use('*', (c,next) => {
+  const {allowedOrigins} = readConfig(c.env);
+  return cors({
+    origin: origin => (allowedOrigins.includes(origin) ? origin : undefined),
+    allowMethods: ['GET','POST','PATCH','OPTIONS'], allowHeaders: ['Authorization','Content-Type','Idempotency-Key'], maxAge: 600,
+  })(c,next);
+});
 app.use('*', async (c,next) => {c.header('Cache-Control','no-store'); await next();});
 app.get('/health', c => c.json({status: 'ok', service: 'printflow-api', scope: 'worker-only'}));
 app.get('/capabilities', c => c.json({...capabilitiesReport(c.env), tracing: false, uploads: ['image/png','image/jpeg']}));
