@@ -1,0 +1,25 @@
+SUPABASE_URL=
+SUPABASE_PUBLISHABLE_KEY=
+ALLOWED_ORIGIN=http://127.0.0.1:5173
+
+# ---- Provider integrations: ปิดไว้โดยค่าเริ่มต้น ----
+# ค่าทั้งหมดในไฟล์นี้เป็นความลับฝั่ง Worker ห้ามคัดลอกลง apps/web/.env.local
+# เปิดใช้เฉพาะเมื่อผ่าน checklist ใน docs/VALIDATION.md แล้วเท่านั้น
+AI_ENABLED=false
+# เพดานค่าใช้จ่ายต่อวัน (USD) และค่าประมาณต่อภาพ — ต้องกำหนดทั้งคู่ก่อนเปิด AI_ENABLED
+AI_DAILY_BUDGET_USD=
+AI_ESTIMATED_COST_USD=
+
+# VectorArt.ai: ตั้งค่าได้ แต่ยังไม่ควรเปิด AI_ENABLED จนกว่าจะทดสอบกับบัญชีจริง
+VECTORART_API_KEY=
+VECTORART_BASE_URL=
+
+# TokenMe: OpenAI-compatible gateway (ข้อความ/OCR/TTS) — ยืนยัน contract แล้วเมื่อ 1 ธ.ค. 2026
+# ไม่มี image generation: POST /v1/images/generations ตอบ 404
+TOKENME_API_KEY=
+TOKENME_BASE_URL=https://api.tokenme.limited/api
+# ไม่ระบุ = ใช้ deepseek-ai/deepseek-v4.1-flash-1017 (โมเดลที่ยืนยันจาก GET /v1/models)
+TOKENME_MODEL=
+
+# Discord: ยังไม่มีระบบแจ้งเตือนที่เปิดใช้
+DISCORD_WEBHOOK_URL=

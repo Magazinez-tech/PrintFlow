@@ -1,0 +1,29 @@
+{
+  "name": "printflow-ai-studio",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @printflow/web",
+    "dev:api": "npm run dev -w @printflow/worker",
+    "build": "npm run build -w @printflow/web",
+    "typecheck": "tsc --noEmit -p apps/web && tsc --noEmit -p apps/worker",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm test && npm run build",
+    "worker:check": "npm run check -w @printflow/worker"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
+    "@types/node": "latest",
+    "fake-indexeddb": "^6.2.8",
+    "typescript": "latest",
+    "vitest": "latest"
+  }
+}

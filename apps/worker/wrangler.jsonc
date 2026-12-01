@@ -1,0 +1,10 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "printflow-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "r2_buckets": [{"binding": "ASSETS", "bucket_name": "printflow-assets"}],
+  "vars": {"ALLOWED_ORIGIN": "http://127.0.0.1:5173"},
+  "observability": {"enabled": false}
+}
