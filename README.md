@@ -141,7 +141,7 @@ TOKENME_LIVE=1 npx vitest run tests/live/tokenme.live.test.ts
 
 ทุก `/api/*` ต้องมี `Authorization: Bearer <Supabase access token>`
 
-Worker ที่ deploy แล้ว (staging): `https://printflow.prakasit-max-sitang.workers.dev` — `/health` และ `/capabilities` เปิดให้ตรวจสถานะได้ ไม่มีข้อมูลผู้ใช้
+Worker ที่ deploy แล้ว (staging): **https://www.printflow.bid** (custom domain) และ `https://printflow.prakasit-max-sitang.workers.dev` (workers.dev fallback) — `/` และ SPA route เสิร์ฟจาก Worker เดียวกัน, `/health` และ `/capabilities` เปิดให้ตรวจสถานะได้ ไม่มีข้อมูลผู้ใช้
 
 | Route | การทำงาน |
 | --- | --- |
@@ -174,6 +174,18 @@ Tests ใช้ PostgreSQL WASM (PGlite) โดยจำลอง `auth.uid()` �
 
 ตาม Blueprint ยังคงใช้ **Cloudflare Pages + Worker แยกกัน + Supabase + R2** ไม่ได้ย้าย hosting ไป Sites
 
+### โทโพโลยีที่ใช้: Worker เดียวเสิร์ฟ SPA + API
+
+`www.printflow.bid` ชี้มาที่ Worker `printflow` ตัวเดียว ไม่แยก Pages — จึงไม่ต้องใช้ CORS ใน production (CORS ยังเปิดไว้เพื่อ dev เท่านั้น)
+
+| ส่วน | มาจาก |
+| --- | --- |
+| `/`, `/assets/*`, SPA route | Workers static assets จาก `apps/web/dist` (`not_found_handling: single-page-application`) |
+| `/api/*`, `/health`, `/capabilities` | Worker (Hono) ผ่าน `run_worker_first` |
+| ไฟล์ผู้ใช้ | R2 binding `ASSETS` (bucket `printflow-assets`) |
+
+binding ชื่อ `ASSETS` สงวนไว้ให้ R2 แล้ว static assets จึงใช้ชื่อ `WEB`
+
 ### Cloudflare Workers Builds (auto-deploy จาก GitHub)
 
 `wrangler` ต้องถูกเรียกจากโฟลเดอร์ของ Worker ไม่ใช่ root ของ monorepo (ถ้าเรียกที่ root จะได้ error `The Cloudflare application detection logic has been run in the root of a workspace`)
@@ -183,8 +195,8 @@ Tests ใช้ PostgreSQL WASM (PGlite) โดยจำลอง `auth.uid()` �
 | ช่อง | ค่า |
 | --- | --- |
 | Root directory | (เว้นว่าง = root ของ repo) |
-| Build command | `npm ci` (หรือ `npm run build` ถ้าต้องการตรวจ web build ด้วย) |
-| **Deploy command** | `npm run deploy:api` |
+| Build command | `npm run build` (ได้ `apps/web/dist`) |
+| **Deploy command** | **`npm run deploy:api`** (build เองด้วย แล้วรัน wrangler ใน `apps/worker`) |
 
 `npm run deploy:api` จะรัน `wrangler deploy` ด้วย cwd = `apps/worker` ผ่าน npm workspace จึงเห็น `wrangler.jsonc` ที่ถูกต้อง
 
