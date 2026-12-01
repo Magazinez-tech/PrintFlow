@@ -12,6 +12,7 @@
   },
   "r2_buckets": [{"binding": "ASSETS", "bucket_name": "printflow-assets"}],
   "vars": {"ALLOWED_ORIGIN": "http://127.0.0.1:5173,https://www.printflow.bid"},
+  "routes": [{"pattern": "www.printflow.bid", "custom_domain": true}],
   "workers_dev": true,
   "preview_urls": false,
   "observability": {"enabled": false}
