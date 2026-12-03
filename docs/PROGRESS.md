@@ -1,6 +1,13 @@
 # สถานะการพัฒนา PrintFlow
 
-อัปเดต: 1 ธันวาคม 2026 — Asia/Bangkok
+อัปเดต: 3 ธันวาคม 2026 — Asia/Bangkok
+
+## งานล่าสุด (2–3 ธ.ค. 2026)
+
+- [x] หน้าเว็บเปลี่ยนเป็นต้องล็อกอินก่อนใช้พื้นที่ทำงานเมื่อกำหนด `VITE_SUPABASE_*` (commit `5e042e3`) พร้อมแมป `admin` → `admin@VITE_AUTH_EMAIL_DOMAIN` และคู่มือ [ADMIN_SETUP.md](ADMIN_SETUP.md)
+- [x] แก้บั๊ก configuration ของ Worker: ค่า `ALLOWED_ORIGIN` แบบหลาย origin คั่น comma ทำให้ `safeParse` ของทั้ง object ล้ม แล้ว Supabase/AI ทั้งหมดถูกอ่านเป็น "ยังไม่ตั้งค่า" (`/capabilities` คืน `cloudProjects:false` แม้ใส่ secret ครบ) — เปลี่ยนเป็นตรวจทีละตัวแปร + แยกตรวจ origin และเพิ่ม regression tests 3 ตัว (53 tests ผ่าน)
+- [x] `wrangler.jsonc` ตั้ง `ALLOWED_ORIGIN` เฉพาะ `https://www.printflow.bid` (dev ใช้ค่าใน `.dev.vars`)
+- [ ] ยังไม่ได้ push/ redeploy และยังไม่ได้ตั้ง Supabase project จริงหรือ Worker secrets — เว็บ production จึงยังไม่ถามรหัสผ่าน และ `/api/*` ยัง 503
 
 ## การปรับแผน V5.1
 
@@ -20,7 +27,7 @@
 - [x] IndexedDB transaction tests รวมการเขียนพร้อมกันและการรักษาข้อมูลเมื่อ save ไม่ผ่าน schema
 - [x] หน่วยวัดหลักเป็นเซนติเมตร (1–100 ซม. ทศนิยม 2 ตำแหน่ง) ทั้ง UI, schema และฐานข้อมูล พร้อม migration แปลงโครงการเดิมที่เก็บเป็น px
 - [x] TypeScript ผ่านทั้ง web และ Worker
-- [x] 49 automated tests ผ่าน + 1 live test (ข้ามโดยปริยาย) (Vitest): Worker/auth/storage boundary 15, provider pipeline 19, PostgreSQL migration/RLS 9, local persistence 6
+- [x] 53 automated tests ผ่าน + 1 live test (ข้ามโดยปริยาย) (Vitest): Worker/auth/storage boundary 16, provider pipeline 22, PostgreSQL migration/RLS 9, local persistence 6
 - [x] โครงรับ API Key: config validation, provider adapter (fail-closed), `Idempotency-Key`, daily budget guard, บันทึก `usage_records` และ `/capabilities` ที่ไม่เปิดเผยค่า secret
 - [x] TokenMe ยืนยันกับบริการจริง (1 ธ.ค. 2026): `/v1/models`, `/v1/chat/completions` ใช้งานได้; `/v1/images/generations` ไม่มี จึงผูกเป็น provider งานข้อความเท่านั้น
 - [x] PostgreSQL migration รันผ่านใน PGlite; ทดสอบผู้ใช้สองคน, owner transfer, cross-project asset, anon และ privileged tables

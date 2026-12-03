@@ -79,7 +79,7 @@ docs/PROGRESS.md          สถานะจริง งานค้าง แ�
 
 ## เตรียม Supabase และ Worker
 
-ยังไม่มีการสร้าง Cloud project, เปิด billing, สมัครบริการ หรือ deploy ในรอบนี้
+คู่มือแบบทีละขั้นบนหน้า Dashboard (สร้าง project, รัน migration, สร้างบัญชี admin, ตั้ง Worker secret และ Build variables): [docs/ADMIN_SETUP.md](docs/ADMIN_SETUP.md)
 
 1. ใช้ Supabase project สำหรับพัฒนาโดยเฉพาะ แล้วรัน migration ทั้งหมดใน `supabase/migrations/` ตามลำดับ (`202612010001_foundation.sql` แล้ว `202612010002_project_units_cm.sql`) ผ่าน Supabase CLI/SQL Editor — ไฟล์ที่สองเปลี่ยนขนาดโครงการเป็นเซนติเมตรและแปลงแถวเดิมที่เคยเก็บเป็น px
 2. สร้างบัญชีทดสอบอย่างน้อย 2 บัญชีผ่าน Auth ของผู้ดูแล สำหรับทดสอบสิทธิ์ข้ามบัญชี ปิด public signups สำหรับการใช้งานภายใน
@@ -168,7 +168,7 @@ npm run worker:check
 
 Tests ใช้ PostgreSQL WASM (PGlite) โดยจำลอง `auth.uid()` และ roles เพื่อทดสอบ RLS จริงใน engine และ fake-indexeddb สำหรับทดสอบ transaction/persistence ไม่ทดแทนการทดสอบ Supabase Auth, R2 จริง, browser UI หรือ Illustrator
 
-ผลรอบนี้: typecheck, 50 tests (1 live test ข้ามโดยปริยาย), build, Worker dry-run และ local Worker health/auth-config check ผ่าน ดูขอบเขตและหลักฐานล่าสุดใน [PROGRESS](docs/PROGRESS.md)
+ผลรอบนี้: typecheck, 53 tests (1 live test ข้ามโดยปริยาย), build, Worker dry-run และ local Worker health/auth-config check ผ่าน ดูขอบเขตและหลักฐานล่าสุดใน [PROGRESS](docs/PROGRESS.md)
 
 ## Deploy เมื่อ Foundation ผ่านเกณฑ์
 

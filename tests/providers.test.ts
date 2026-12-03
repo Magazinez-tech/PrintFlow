@@ -66,6 +66,20 @@ describe('Paid generation stays disabled until every gate passes', () => {
     expect([config.ai.enabled, config.ai.dailyBudgetUsd, config.ai.providers.vectorart.apiKey]).toEqual([false, undefined, undefined]);
     expect(config.invalid).toEqual([]);
   });
+  it('keeps configuration when ALLOWED_ORIGIN lists several origins', () => {
+    const config = readConfig({...baseEnv, ALLOWED_ORIGIN: 'http://127.0.0.1:5173, https://www.printflow.bid'});
+    expect(config.supabase.configured).toBe(true);
+    expect(config.allowedOrigins).toEqual(['http://127.0.0.1:5173', 'https://www.printflow.bid']);
+    expect(config.invalid).toEqual([]);
+  });
+  it('reports one malformed variable without discarding the others', () => {
+    const config = readConfig({...aiEnv, SUPABASE_URL: 'not-a-url', ALLOWED_ORIGIN: 'ftp://legacy.example,https://studio.example'});
+    expect(config.supabase.configured).toBe(false);
+    expect(config.ai.enabled).toBe(true);
+    expect(config.ai.providers.vectorart.apiKey).toBe('vectorart-secret-key');
+    expect(config.allowedOrigins).toEqual(['https://studio.example']);
+    expect(config.invalid).toEqual(['SUPABASE_URL', 'ALLOWED_ORIGIN']);
+  });
   it('refuses when the provider credential is missing', async () => {
     const {providerCalls} = stubNetwork();
     const response = await post({...aiEnv, VECTORART_API_KEY: ''}, {'Idempotency-Key': idem});
@@ -159,6 +173,10 @@ describe('Provider calls, idempotency and secret hygiene', () => {
       budget: {configured: false, dailyBudgetUsd: null},
       missingEnv: expect.arrayContaining(['VECTORART_API_KEY', 'AI_DAILY_BUDGET_USD']),
     });
+  });
+  it('keeps cloud projects available when ALLOWED_ORIGIN is a production origin list', async () => {
+    const response = await app.request('/capabilities', {}, asEnv({...baseEnv, ALLOWED_ORIGIN: 'http://127.0.0.1:5173,https://www.printflow.bid'}));
+    expect(JSON.parse(await response.text())).toMatchObject({cloudProjects: true, invalidEnv: []});
   });
 });
 

@@ -81,6 +81,10 @@ curl -s https://www.printflow.bid/capabilities
 
 ต้องเห็น `cloudProjects: true` และ `ai: true` หลังตั้งครบ (ก่อนเปิด AI จะเป็น `false`)
 
+ถ้า `cloudProjects` ยัง `false` ให้ดู `invalidEnv`:
+- มีรายการอื่น = ตัวแปรนั้นรูปแบบผิด (เช่น `SUPABASE_URL` ไม่ได้ขึ้นต้นด้วย `https://`)
+- มี `ALLOWED_ORIGIN` = ตั้งค่านี้เองแบบผิดรูปแบบ ต้องเป็น origin ที่ไม่มี path และไม่มี `/` ปิดท้าย เช่น `https://www.printflow.bid` — ปกติ `apps/worker/wrangler.jsonc` ตั้งไว้แล้ว จึงไม่ต้องเพิ่มใน dashboard
+
 ทดสอบล็อกอิน: เปิด https://www.printflow.bid → ควรเจอหน้า "เข้าสู่ระบบ" → พิมพ์ `admin` + รหัสผ่านที่ตั้งในข้อ 2
 
 ## 7. ข้อจำกัดที่ยังเหลือ (ไม่ใช่บั๊ก)

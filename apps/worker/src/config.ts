@@ -25,10 +25,19 @@ const flag = z.preprocess(
   z.enum(['true', 'false']).optional(),
 );
 
+/** origin เดียวหรือหลาย origin คั่นด้วย comma — ตรวจรูปแบบทีละรายการใน splitOrigins() */
+const originList = z.preprocess(
+  value => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+  z.string().trim().min(1).optional(),
+);
+
+const ORIGIN_PATTERN = /^https?:\/\/[^/\s]+$/i;
+const DEFAULT_ALLOWED_ORIGIN = 'http://127.0.0.1:5173';
+
 export const envSchema = z.object({
   SUPABASE_URL: optionalUrl,
   SUPABASE_PUBLISHABLE_KEY: optionalText,
-  ALLOWED_ORIGIN: optionalUrl,
+  ALLOWED_ORIGIN: originList,
   AI_ENABLED: flag,
   AI_DAILY_BUDGET_USD: optionalAmount,
   AI_ESTIMATED_COST_USD: optionalAmount,
@@ -61,31 +70,49 @@ export type AppConfig = {
 };
 
 const aiEnvNames = ['TOKENME_API_KEY', 'TOKENME_BASE_URL', 'VECTORART_API_KEY', 'VECTORART_BASE_URL', 'AI_DAILY_BUDGET_USD', 'AI_ESTIMATED_COST_USD'];
-/** ALLOWED_ORIGIN รองรับหลาย origin คั่นด้วย comma; origin ที่ไม่ใช่ http(s) ถูกตัดทิ้ง */
-export function parseAllowedOrigins(raw: unknown): string[] {
+/**
+ * ALLOWED_ORIGIN รองรับหลาย origin คั่นด้วย comma
+ * คืนทั้ง origin ที่ใช้ได้และรายการที่รูปแบบไม่ถูกต้อง เพื่อรายงานผ่าน /capabilities โดยไม่เปิดเผยค่า
+ */
+export function splitOrigins(raw: unknown): {origins: string[]; dropped: string[]} {
   const list = Array.isArray(raw) ? raw.map(String) : String(raw ?? '').split(',');
-  return [...new Set(list.map(value => value.trim()).filter(value => /^https?:\/\/[^/\s]+$/i.test(value)))];
+  const origins: string[] = [], dropped: string[] = [];
+  for (const entry of list.map(value => value.trim())) {
+    if (!entry) continue;
+    (ORIGIN_PATTERN.test(entry) ? origins : dropped).push(entry);
+  }
+  return {origins: [...new Set(origins)], dropped: [...new Set(dropped)]};
+}
+export function parseAllowedOrigins(raw: unknown): string[] {
+  return splitOrigins(raw).origins;
 }
 
 export function readConfig(env: Record<string, unknown>): AppConfig {
-  const parsed = envSchema.safeParse(env);
-  const data = parsed.success ? parsed.data : {};
-  const invalid = parsed.success ? [] : [...new Set(parsed.error.issues.map(issue => String(issue.path[0] ?? 'UNKNOWN')))];
-  const missing = aiEnvNames.filter(name => (data as Record<string, unknown>)[name] === undefined);
+  // ตรวจทีละตัวแปร: ค่าที่ผิดรูปแบบต้องไม่ทำให้ค่าที่เหลือถูกอ่านเป็น "ยังไม่ตั้งค่า" ทั้งหมด
+  const data: Record<string, unknown> = {};
+  const invalid: string[] = [];
+  for (const [name, schema] of Object.entries(envSchema.shape)) {
+    const parsed = schema.safeParse(env[name]);
+    if (!parsed.success) invalid.push(name);
+    else if (parsed.data !== undefined) data[name] = parsed.data;
+  }
+  const {origins, dropped} = splitOrigins(data.ALLOWED_ORIGIN ?? env.ALLOWED_ORIGIN ?? DEFAULT_ALLOWED_ORIGIN);
+  if (dropped.length && !invalid.includes('ALLOWED_ORIGIN')) invalid.push('ALLOWED_ORIGIN');
+  const missing = aiEnvNames.filter(name => data[name] === undefined);
   return {
-    allowedOrigins: parseAllowedOrigins(data.ALLOWED_ORIGIN ?? env.ALLOWED_ORIGIN ?? 'http://127.0.0.1:5173'),
+    allowedOrigins: origins,
     supabase: {
-      url: data.SUPABASE_URL,
-      publishableKey: data.SUPABASE_PUBLISHABLE_KEY,
+      url: data.SUPABASE_URL as string | undefined,
+      publishableKey: data.SUPABASE_PUBLISHABLE_KEY as string | undefined,
       configured: Boolean(data.SUPABASE_URL && data.SUPABASE_PUBLISHABLE_KEY),
     },
     ai: {
       enabled: data.AI_ENABLED === 'true',
-      dailyBudgetUsd: data.AI_DAILY_BUDGET_USD,
-      estimatedCostUsd: data.AI_ESTIMATED_COST_USD,
+      dailyBudgetUsd: data.AI_DAILY_BUDGET_USD as number | undefined,
+      estimatedCostUsd: data.AI_ESTIMATED_COST_USD as number | undefined,
       providers: {
-        tokenme: {apiKey: data.TOKENME_API_KEY, baseUrl: data.TOKENME_BASE_URL, model: data.TOKENME_MODEL ?? (data.TOKENME_API_KEY ? DEFAULT_TOKENME_MODEL : undefined)},
-        vectorart: {apiKey: data.VECTORART_API_KEY, baseUrl: data.VECTORART_BASE_URL},
+        tokenme: {apiKey: data.TOKENME_API_KEY as string | undefined, baseUrl: data.TOKENME_BASE_URL as string | undefined, model: (data.TOKENME_MODEL as string | undefined) ?? (data.TOKENME_API_KEY ? DEFAULT_TOKENME_MODEL : undefined)},
+        vectorart: {apiKey: data.VECTORART_API_KEY as string | undefined, baseUrl: data.VECTORART_BASE_URL as string | undefined},
       },
     },
     discordConfigured: Boolean(data.DISCORD_WEBHOOK_URL),
