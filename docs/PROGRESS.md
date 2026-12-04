@@ -1,13 +1,15 @@
 # สถานะการพัฒนา PrintFlow
 
-อัปเดต: 3 ธันวาคม 2026 — Asia/Bangkok
+อัปเดต: 4 ธันวาคม 2026 — Asia/Bangkok
 
-## งานล่าสุด (2–3 ธ.ค. 2026)
+## งานล่าสุด (2–4 ธ.ค. 2026)
 
 - [x] หน้าเว็บเปลี่ยนเป็นต้องล็อกอินก่อนใช้พื้นที่ทำงานเมื่อกำหนด `VITE_SUPABASE_*` (commit `5e042e3`) พร้อมแมป `admin` → `admin@VITE_AUTH_EMAIL_DOMAIN` และคู่มือ [ADMIN_SETUP.md](ADMIN_SETUP.md)
 - [x] แก้บั๊ก configuration ของ Worker: ค่า `ALLOWED_ORIGIN` แบบหลาย origin คั่น comma ทำให้ `safeParse` ของทั้ง object ล้ม แล้ว Supabase/AI ทั้งหมดถูกอ่านเป็น "ยังไม่ตั้งค่า" (`/capabilities` คืน `cloudProjects:false` แม้ใส่ secret ครบ) — เปลี่ยนเป็นตรวจทีละตัวแปร + แยกตรวจ origin และเพิ่ม regression tests 3 ตัว (53 tests ผ่าน)
 - [x] `wrangler.jsonc` ตั้ง `ALLOWED_ORIGIN` เฉพาะ `https://www.printflow.bid` (dev ใช้ค่าใน `.dev.vars`)
-- [ ] ยังไม่ได้ push/ redeploy และยังไม่ได้ตั้ง Supabase project จริงหรือ Worker secrets — เว็บ production จึงยังไม่ถามรหัสผ่าน และ `/api/*` ยัง 503
+- [x] push ขึ้น `main` แล้ว และ Cloudflare Workers Builds deploy สำเร็จทั้ง `5e042e3` และ `86b483d` (check run `Workers Builds: printflow` = success, 3 ธ.ค. 2026)
+- [x] ตรวจ production ซ้ำ 4 ธ.ค. 2026: `/health` 200, `/` 200 (SPA), `/capabilities` คืน `invalidEnv: []` (บั๊ก ALLOWED_ORIGIN หายจริง) และ `missingEnv` เหลือเฉพาะตัวแปร AI 6 ตัว
+- [ ] ยังไม่ได้ตั้ง Supabase project จริงหรือ Worker secrets (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`) — `/capabilities` คืน `cloudProjects:false` เว็บ production จึงยังไม่ถามรหัสผ่าน และ `/api/*` ยัง 503
 
 ## การปรับแผน V5.1
 
@@ -39,6 +41,7 @@
 - [x] CI บน GitHub Actions ผ่านจริง (typecheck, 50 tests, build, Worker dry-run) เมื่อ 1 ธ.ค. 2026 — [run](https://github.com/Magazinez-tech/PrintFlow/actions)
 - [x] Cloudflare Worker deploy จริงสำเร็จ (1 ธ.ค. 2026): `https://printflow.prakasit-max-sitang.workers.dev` — `/health` 200, `/capabilities` คืน `ai:false`, `/api/*` ยัง 503 `BACKEND_NOT_CONFIGURED` เพราะยังไม่ตั้ง secret และ CORS ไม่ยอมรับ origin อื่น
 - [x] Worker เสิร์ฟ SPA + API จาก origin เดียว และผูก custom domain `www.printflow.bid` (1 ธ.ค. 2026): `/` และ SPA route → 200 HTML, `/health` → 200, `/api/*` → 503 `BACKEND_NOT_CONFIGURED`, certificate Let's Encrypt `CN=printflow.bid` ใช้งานได้
+- [x] Workers Builds deploy commit `86b483d` สำเร็จ (3 ธ.ค. 2026) — check run `Workers Builds: printflow` = success และ production ตอบ `/health` 200, `/` 200, `/capabilities` `invalidEnv: []` โดย `cloudProjects:false` เพราะยังไม่ตั้ง Supabase secret
 - [ ] Supabase/R2 staging, Auth จริง, Cloudflare deploy, Illustrator round-trip
 
 Tests ของ Worker จำลอง Supabase HTTP ส่วน RLS ใช้ PostgreSQL engine จริงพร้อมจำลอง Supabase roles และ `auth.uid()` ไม่ได้ทดสอบ managed service
@@ -67,7 +70,7 @@ Tests ของ Worker จำลอง Supabase HTTP ส่วน RLS ใช้ 
 
 ## ขั้นถัดไปตามลำดับ
 
-0. ขึ้น repository แล้วที่ [Magazinez-tech/PrintFlow](https://github.com/Magazinez-tech/PrintFlow) — commit `6724609`, CI ผ่าน (งานนี้ไม่ได้แปลว่า Cloud ผ่าน)
+0. Repository: [Magazinez-tech/PrintFlow](https://github.com/Magazinez-tech/PrintFlow) — HEAD `86b483d`, CI (53 tests, build, Worker dry-run) และ Workers Builds ผ่าน (ยังไม่ได้แปลว่า Cloud ผ่าน เพราะยังไม่มี Supabase/R2 จริง)
 
 1. Browser QA: สร้างโครงการภาษาไทย → เพิ่มข้อความและรูปทรง → ปรับ/หมุน/ย้อนกลับ → save → ออก/เปิดใหม่ → refresh → export SVG/PNG/JSON → import backup และเทียบเนื้อหา; ทดสอบ mobile layout กับ keyboard navigation ด้วย
 2. ทดสอบ Supabase development project และ private R2 ที่ผู้ใช้เลือก รัน migration แล้วตรวจสองบัญชีจริง; frontend ยังไม่ sync งาน local ขึ้น cloud
